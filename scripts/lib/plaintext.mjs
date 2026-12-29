@@ -42,7 +42,7 @@ export function toPlainText(resume) {
     (resume.work ?? []).map((job, i) => [
       i ? '' : null,
       [job.position, job.name].filter(Boolean).join(', ') + (job.location ? ` (${job.location})` : ''),
-      formatRange(job.startDate, job.endDate),
+      formatRange(job.startDate, job.endDate) || null,
       job.summary || null,
       bullets(job.highlights),
     ]),
@@ -52,7 +52,7 @@ export function toPlainText(resume) {
     'Projects',
     (resume.projects ?? []).map((p, i) => [
       i ? '' : null,
-      p.name + (p.url ? ` (${prettyUrl(p.url)})` : ''),
+      (p.name ?? '') + (p.url ? ` (${prettyUrl(p.url)})` : ''),
       p.description || null,
       bullets(p.highlights),
       p.keywords?.length ? `Tech: ${p.keywords.join(', ')}` : null,
@@ -79,7 +79,7 @@ export function toPlainText(resume) {
     (resume.volunteer ?? []).map((v, i) => [
       i ? '' : null,
       [v.position, v.organization].filter(Boolean).join(', '),
-      formatRange(v.startDate, v.endDate),
+      formatRange(v.startDate, v.endDate) || null,
       v.summary || null,
       bullets(v.highlights),
     ]),

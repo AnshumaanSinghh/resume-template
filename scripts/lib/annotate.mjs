@@ -20,14 +20,20 @@ const METRIC = new RegExp(
   'gu',
 );
 
-const isBareYear = (s) => /^(19|20)\d{2}$/.test(s);
+/** "in 2023" is a year; "served 2000 users" and "2000 requests" are counts. */
+function isYear(match, before, after) {
+  if (!/^(19|20)\d{2}$/.test(match)) return false;
+  if (/\b(?:in|since|during|until|by|early|mid|late)[\s-]+$/i.test(before)) return true;
+  return !/^\s+\p{Ll}{2,}s(?!\p{L})/u.test(after);
+}
 
-/** Every number-with-unit in a string, as [start, end) ranges. Bare years are skipped. */
+/** Every number-with-unit in a string, as [start, end) ranges. Years are skipped. */
 export function findMetrics(text) {
   const out = [];
-  for (const m of String(text).matchAll(METRIC)) {
+  const src = String(text ?? '');
+  for (const m of src.matchAll(METRIC)) {
     const t = m[0].trim();
-    if (!/\d/.test(t) || isBareYear(t)) continue;
+    if (!/\d/.test(t) || isYear(t, src.slice(0, m.index), src.slice(m.index + m[0].trimEnd().length))) continue;
     out.push({ s: m.index, e: m.index + m[0].trimEnd().length });
   }
   return out;

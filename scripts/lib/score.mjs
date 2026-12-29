@@ -1,9 +1,9 @@
 // Resume score: a heuristic lint of the *content* against common recruiter and ATS guidance.
 // It cannot see your layout or a specific ATS's ranking; it checks the things you can fix in resume.json.
 
-import { createAnnotator, skillGroups } from './annotate.mjs';
+import { createAnnotator, findMetrics, skillGroups } from './annotate.mjs';
 import { isValidDate, parseDate, sortKey } from './dates.mjs';
-import { formatLocation, isEmail, wordCount } from './text.mjs';
+import { isEmail, wordCount } from './text.mjs';
 
 const VERBS = new Set(
   `accelerated achieved acquired adapted added addressed administered advanced advised advocated aligned allocated
@@ -34,13 +34,14 @@ const VERBS = new Set(
 const PRESENT = new Set(
   `lead build write drive grow cut run ship own design develop deliver launch scale mentor manage architect automate
   maintain migrate optimise optimize reduce improve increase create implement partner coach plan teach win set speed
-  steer head found found shape define`.split(/\s+/).filter(Boolean),
+  steer head found shape define rebuild rewrite oversee`.split(/\s+/).filter(Boolean),
 );
 for (const v of VERBS) {
   if (v.endsWith('ied')) PRESENT.add(`${v.slice(0, -3)}y`);
   else if (v.endsWith('ed')) {
     PRESENT.add(v.slice(0, -2));
     PRESENT.add(v.slice(0, -1));
+    if (/([bdgmnprt])\1ed$/.test(v)) PRESENT.add(v.slice(0, -3)); // mapped -> map
   }
 }
 
@@ -71,9 +72,10 @@ export function isActionVerb(word) {
   return w.length >= 5 && w.endsWith('ed'); // "Hardened", "Containerized"…
 }
 
+/** A real number: not a year ("in 2023") and not part of a name ("S3", "EC2", "p95"). */
 export function isQuantified(text) {
-  const s = String(text ?? '').replace(/\b(?:19|20)\d{2}\b/g, '');
-  return /\d/.test(s) || SPELLED_NUMBER.test(s);
+  const s = String(text ?? '');
+  return findMetrics(s).length > 0 || SPELLED_NUMBER.test(s);
 }
 
 /** All bullets with a human-readable location, for findings. */
@@ -111,7 +113,8 @@ export function scoreResume(resume) {
     need(Boolean(b.name?.trim()), 2, 'Add your name (basics.name).');
     need(isEmail(b.email), 2, b.email ? `basics.email ${quote(b.email)} does not look like an email address.` : 'Add an email address (basics.email).');
     need(String(b.phone ?? '').replace(/\D/g, '').length >= 7, 2, 'Add a phone number with country code (basics.phone).');
-    need(Boolean(formatLocation(b.location)), 2, 'Add a city and country (basics.location): recruiters filter by location.');
+    const loc = b.location;
+    need(typeof loc === 'string' ? Boolean(loc.trim()) : Boolean(loc?.city && (loc.countryCode || loc.region)), 2, 'Add a city and country (basics.location): recruiters filter by location.');
     need(Boolean(b.url || b.profiles?.some((p) => p.url)), 2, 'Add a link recruiters can check: LinkedIn, GitHub or a portfolio (basics.profiles).');
     add('contact', 'Contact details', 10, s, notes);
   }
@@ -189,7 +192,8 @@ export function scoreResume(resume) {
         }
       }
     }
-    add('cliches', 'No clichés or filler', 10, 10 - hits * 2, notes);
+    const anyText = texts.some((t) => String(t.text ?? '').trim());
+    add('cliches', 'No clichés or filler', 10, anyText ? 10 - hits * 2 : 0, notes);
   }
 
   // 7. Skills backed by evidence
@@ -232,7 +236,9 @@ export function scoreResume(resume) {
         notes.push(`Experience › ${name}: endDate is before startDate.`);
       }
       const prev = resume.work[i - 1];
-      if (prev && sortKey(prev.startDate) < sortKey(job.startDate)) {
+      // Newest first. A long-running role may sit above a shorter one that started later but ended earlier.
+      const comparable = prev && isValidDate(prev.startDate) && isValidDate(job.startDate);
+      if (comparable && sortKey(prev.startDate) < sortKey(job.startDate) && sortKey(prev.endDate, 'end') <= sortKey(job.endDate, 'end')) {
         problems++;
         notes.push(`Experience › ${name} should come before ${prev.name || 'the role above'}: list roles newest first.`);
       }
@@ -243,7 +249,9 @@ export function scoreResume(resume) {
         notes.push(`Education › ${e.institution || i + 1}: add an endDate (or expected graduation) as "YYYY-MM".`);
       }
     });
-    add('dates', 'Dates & order', 10, 10 - problems * 3, notes);
+    const dated = (resume.work ?? []).length + (resume.education ?? []).length;
+    if (!dated) notes.push('Add your roles (work[]) or education (education[]) with dates.');
+    add('dates', 'Dates & order', 10, dated ? 10 - problems * 3 : 0, notes);
   }
 
   // 9. Overall length
@@ -272,7 +280,7 @@ export function scoreResume(resume) {
     }
     const worst = Math.max(0, ...counts.values());
     for (const [w, c] of counts) if (c > 2) notes.push(`${c} bullets start with ${quote(w[0].toUpperCase() + w.slice(1))}; vary the verbs so each line reads as a new win.`);
-    add('variety', 'Verb variety', 5, worst <= 2 ? 5 : worst === 3 ? 3 : 1, notes);
+    add('variety', 'Verb variety', 5, !n ? 0 : worst <= 2 ? 5 : worst === 3 ? 3 : 1, notes);
   }
 
   const score = categories.reduce((acc, c) => acc + c.score, 0);

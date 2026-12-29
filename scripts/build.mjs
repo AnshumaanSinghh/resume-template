@@ -15,7 +15,7 @@ import { scoreResume } from './lib/score.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export async function loadResume(file) {
-  const raw = await readFile(file, 'utf8');
+  const raw = (await readFile(file, 'utf8')).replace(/^\uFEFF/, ''); // some Windows editors add a BOM
   try {
     return JSON.parse(raw);
   } catch (err) {

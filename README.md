@@ -5,9 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="https://anshumaansinghh.github.io/resume-template/"><b>Live demo</b></a> ·
-  <a href="https://anshumaansinghh.github.io/resume-template/resume.pdf">Sample PDF</a> ·
-  <a href="https://github.com/AnshumaanSinghh/resume-template/generate">Use this template</a>
+  <a href="https://github.com/AnshumaanSinghh/resume-template/generate"><b>Use this template</b></a> ·
+  <a href="#quick-start-no-install-needed">Quick start</a> ·
+  <a href="#how-the-pdf-stays-ats-safe">Sample PDF</a> ·
+  <a href="#your-resume-score">Resume score</a>
 </p>
 
 <p align="center">
@@ -24,24 +25,6 @@
 </picture>
 
 Most resume templates make you choose: a pretty page that applicant tracking systems (ATS) mangle, or a plain document nobody remembers. This one gives you both from the same file, and checks your writing too.
-
-## What makes it different
-
-| | |
-|---|---|
-| **Skills with receipts** | Every skill chip shows how many places it is actually used. Click one and the page lights up each bullet and project that proves it, with a navigator to step through them. Recruiters can see the evidence for a skill instead of taking the list on trust. |
-| **One file, every format** | `resume.json` (the open [JSON Resume](https://jsonresume.org/schema) standard) builds the website, `resume.pdf`, `resume.txt`, a `contact.vcf` card and the social preview image. |
-| **ATS-safe PDF, built automatically** | Single column, standard headings, parseable dates, real embedded fonts and a reading order that is tested, not assumed. [How](#how-the-pdf-stays-ats-safe) |
-| **Robot view** | Press <kbd>R</kbd> to see exactly the text an ATS extracts from your PDF. |
-| **Resume score** | `npm run check` scores your content out of 100 on 10 checks (action verbs, numbers, clichés, unbacked skills, dates…) and tells you which line to fix. The score also appears on every GitHub Actions run. |
-| **Numbers that pop** | Metrics in your bullets (`820 ms`, `31%`, `$18k`, `3M+`) are detected and highlighted automatically, so the impact is visible at a skim. |
-| **Command menu** | <kbd>⌘</kbd><kbd>K</kbd> / <kbd>Ctrl</kbd><kbd>K</kbd> jumps to sections and skills, copies your email, downloads the PDF or switches theme. |
-| **Paper to web** | The printed PDF carries a QR code back to the live site. The site has a one-tap “Save contact” card for phones. |
-| **Fast, private, accessible** | No frameworks, trackers or third-party requests. Self-hosted fonts, a hash-based Content Security Policy, light and dark themes, keyboard support and reduced-motion support. |
-
-<p align="center">
-  <img alt="Selecting the TypeScript skill dims everything except the three places it is used, with a navigator reading 'TypeScript 1 of 3'" src="docs/receipts.webp" width="860">
-</p>
 
 ## Quick start (no install needed)
 
@@ -61,6 +44,24 @@ That's it. Each commit rebuilds and publishes:
 
 The **Actions** tab shows your resume score for every commit.
 
+## What makes it different
+
+| | |
+|---|---|
+| **Skills with receipts** | Every skill chip shows how many places it is actually used. Click one and the page lights up each bullet and project that proves it, with a navigator to step through them. Recruiters can see the evidence for a skill instead of taking the list on trust. |
+| **One file, every format** | `resume.json` (the open [JSON Resume](https://jsonresume.org/schema) standard) builds the website, `resume.pdf`, `resume.txt`, a `contact.vcf` card and the social preview image. |
+| **ATS-safe PDF, built automatically** | Single column, standard headings, parseable dates, real embedded fonts and a clean reading order. The tests check that the demo stays on one page. [How](#how-the-pdf-stays-ats-safe) |
+| **Robot view** | Press <kbd>R</kbd> to see exactly the text an ATS extracts from your PDF. |
+| **Resume score** | `npm run check` scores your content out of 100 on 10 checks (action verbs, numbers, clichés, unbacked skills, dates…) and tells you which line to fix. The score also appears on every GitHub Actions run. |
+| **Numbers that pop** | Metrics in your bullets (`820 ms`, `31%`, `$18k`, `3M+`) are detected and highlighted automatically, so the impact is visible at a skim. |
+| **Command menu** | <kbd>⌘</kbd><kbd>K</kbd> / <kbd>Ctrl</kbd><kbd>K</kbd> jumps to sections and skills, copies your email, downloads the PDF or switches theme. |
+| **Paper to web** | The printed PDF carries a QR code back to the live site. The site has a one-tap “Save contact” card for phones. |
+| **Fast, private, accessible** | No frameworks, trackers or third-party requests. Self-hosted fonts, a hash-based Content Security Policy, light and dark themes, keyboard support and reduced-motion support. |
+
+<p align="center">
+  <img alt="Selecting the TypeScript skill dims everything except the three places it is used, with a navigator reading 'TypeScript 1 of 3'" src="docs/receipts.webp" width="860">
+</p>
+
 ## Run it locally
 
 Requires [Node.js](https://nodejs.org) 20 or newer, and Chrome, Edge, Chromium or Brave to render the PDF. There is nothing to `npm install`.
@@ -69,7 +70,7 @@ Requires [Node.js](https://nodejs.org) 20 or newer, and Chrome, Edge, Chromium o
 npm run dev     # live preview at http://localhost:4321, rebuilds and reloads as you edit
 npm run build   # dist/: index.html, resume.pdf, resume.txt, contact.vcf, og.png
 npm run check   # your resume score, with fixes
-npm test        # the template's own tests
+npm test        # the template's own tests (renders one PDF if a browser is found)
 ```
 
 If no Chromium-based browser is found, the build still works: it skips the PDF and the PDF button opens the print dialog instead. Set `CHROME_PATH` to point at a browser in a non-standard location.
@@ -98,11 +99,11 @@ For comparison, the content of this repository's first version scores **41/100**
 | Contact details | Name, a valid email, phone, city and country, at least one link |
 | Headline & summary | A target title; a 25–80 word summary with no “I” or “my” |
 | Action verbs | Bullets that open with a strong verb (*Built*, *Cut*, *Led*), not *Responsible for* or *Worked on* |
-| Quantified impact | At least 60% of bullets carry a number: time, %, money, users, latency |
+| Quantified impact | At least 60% of bullets carry a number: time, %, money, users, latency. Years and names like *S3* do not count. |
 | Bullet length | 8–35 words: long enough for a result, short enough to skim |
 | Clichés | *passionate*, *team player*, *results-driven*, *synergy* and 25 more |
 | Skills backed by evidence | Every listed skill appears in at least one bullet or project |
-| Dates & order | Valid `YYYY-MM` dates, end after start, newest role first |
+| Dates & order | Valid `YYYY-MM` dates, end after start, newest role first (a role you still hold can stay above a shorter one) |
 | Overall length | 250–700 words: a strong one-page resume |
 | Verb variety | No opening verb used more than twice |
 
@@ -114,9 +115,9 @@ The score is a heuristic based on common recruiter and ATS guidance. A high scor
 
 The PDF is the same page printed through a dedicated print stylesheet. Several things that look fine on screen quietly break ATS parsing, and the template handles them:
 
-- **Reading order survives.** Chrome paints positioned and transformed elements out of document order, which scrambles the text an ATS extracts (Experience can end up after Certifications). The print styles flatten everything into normal flow, and the demo PDF's extracted text reads top to bottom exactly like `resume.txt`.
+- **Reading order survives.** Chrome paints positioned and transformed elements out of document order, which scrambles the text an ATS extracts (Experience can end up after Certifications). The print styles flatten everything into normal flow, and the demo PDF's extracted text follows the same section order as `resume.txt`.
 - **Real fonts, not drawings.** Variable fonts are embedded in Chrome PDFs as Type 3 glyph drawings, which some parsers cannot read. This template ships static font files, so every glyph is embedded as TrueType with a Unicode text map.
-- **One column, standard headings.** *Summary, Experience, Projects, Skills, Education, Certifications.* No tables, text boxes, icons or text inside images.
+- **One column, standard headings.** *Summary, Experience, Projects, Skills, Education, Certifications.* Letter spacing is kept tight so they extract as whole words. No tables, text boxes, icons or text inside images.
 - **Parseable dates.** `Apr 2024 – Present`, right-aligned beside each role.
 - **No ligatures.** “fi” and “fl” stay as separate letters, so keyword matching works.
 - **Fits on one page.** The build reports the page count, and the demo fits on one A4 page. Set `meta.template.paper` to `"Letter"` for US paper.

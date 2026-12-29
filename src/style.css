@@ -535,7 +535,8 @@ main[data-sk] mark.kw.on { background: var(--mark); color: var(--ink); box-shado
   .sec { padding-top: 7pt; break-inside: auto; }
   .sec-top, .sec-summary .sec-top { display: block; padding: 0 0 1.2pt; margin: 0 0 3pt; border-bottom: .75pt solid #000; break-after: avoid; }
   .sec-h { display: block; font-size: 8.8pt; line-height: 1.2; }
-  .sec-t, .col-side .sec-t, .sec-summary .sec-t { font: 600 8.8pt/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #000; }
+  /* Keep the tracking tight: at .1em a text extractor reads "E D U C AT I O N". */
+  .sec-t, .col-side .sec-t, .sec-summary .sec-t { font: 600 8.8pt/1.2 var(--sans); letter-spacing: .03em; text-transform: uppercase; color: #000; }
   .sec-summary { display: block; padding-top: 7pt; }
   .lead { font: 400 1rem/1.36 var(--sans); max-width: none; color: #000; }
   .lead .metric { font-weight: 400; }

@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
-import { resolveSiteUrl } from '../scripts/build.mjs';
+import { fileURLToPath } from 'node:url';
+import { build, loadResume, resolveSiteUrl } from '../scripts/build.mjs';
+import { findChrome } from '../scripts/lib/chrome.mjs';
 import { toPlainText } from '../scripts/lib/plaintext.mjs';
 import { renderSite } from '../scripts/lib/render.mjs';
-import { isActionVerb, scoreResume } from '../scripts/lib/score.mjs';
+import { isActionVerb, isQuantified, scoreResume } from '../scripts/lib/score.mjs';
 import { toVCard } from '../scripts/lib/vcard.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -31,8 +35,29 @@ test('the original v1 template content scores low, with concrete fixes', async (
 });
 
 test('action verbs: past, present and weak openers', () => {
-  for (const w of ['led', 'built', 'shipped', 'lead', 'builds', 'containerized', 'cut']) assert.ok(isActionVerb(w), w);
+  for (const w of ['led', 'built', 'shipped', 'lead', 'builds', 'containerized', 'cut', 'map', 'maps', 'rebuild']) assert.ok(isActionVerb(w), w);
   for (const w of ['responsible', 'worked', 'helped', 'was', 'utilized', 'the']) assert.ok(!isActionVerb(w), w);
+});
+
+const category = (resume, id) => scoreResume(resume).categories.find((c) => c.id === id);
+
+test('score: names and years are not numbers, counts are', () => {
+  for (const s of ['Moved files to S3 and EC2', 'Launched the app in 2023', 'Cut p95 latency']) assert.ok(!isQuantified(s), s);
+  for (const s of ['Served 2000 users', 'Saved $2000 a month', 'Cut latency by 31%', 'Halved build time']) assert.ok(isQuantified(s), s);
+});
+
+test('score: a long-running role may sit above a shorter one that ended earlier', () => {
+  const current = { name: 'A', startDate: '2020-01' };
+  const side = { name: 'B', startDate: '2022-01', endDate: '2022-06' };
+  assert.equal(category({ work: [current, side] }, 'dates').score, 10);
+  assert.equal(category({ work: [{ ...current, endDate: '2021-01' }, side] }, 'dates').score, 7, 'an older role above a newer one');
+  assert.equal(category({ work: [{ name: 'A', startDate: '20XX' }, side] }, 'dates').score, 7, 'a bad date is one problem, not two');
+});
+
+test('score: a resume with only a name gets no credit for empty sections', () => {
+  const r = scoreResume({ basics: { name: 'Solo' } });
+  assert.deepEqual(r.categories.filter((c) => c.score > 0).map((c) => c.id), ['contact', 'size']);
+  assert.equal(category({ basics: { location: { city: 'London' } } }, 'contact').score, 0, 'a city needs a country or region');
 });
 
 test('render: complete page with sections, receipts and metadata', async () => {
@@ -79,6 +104,39 @@ test('render: CSP hashes match the inline script and style exactly', async () =>
   assert.ok(csp.includes(hash(styles[0])), 'style hash missing');
   assert.doesNotMatch(html, / style="/, 'inline style attributes would be blocked by the CSP');
   assert.doesNotMatch(csp, /unsafe-inline/);
+});
+
+test('render: a Windows (CRLF) checkout gives the same page, with valid CSP hashes', async () => {
+  const resume = await load('test/fixtures/demo.json');
+  const eol = (s, nl) => s.replace(/\r?\n/g, nl);
+  const page = (nl) => {
+    const files = renderSite(resume, { now: NOW, css: eol(css, nl), js: eol(js, nl) });
+    return files['index.html'].match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  };
+  assert.equal(page('\r\n'), page('\n'));
+});
+
+test('build: resume.json saved with a byte order mark still loads', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'resume-test-'));
+  try {
+    await writeFile(path.join(dir, 'r.json'), '\uFEFF{"basics":{"name":"Solo"}}');
+    assert.equal((await loadResume(path.join(dir, 'r.json'))).basics.name, 'Solo');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('build: the demo PDF is one page with real fonts', { skip: findChrome() ? false : 'no Chromium-based browser' }, async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'resume-test-'));
+  try {
+    const r = await build({ input: fileURLToPath(new URL('test/fixtures/demo.json', root)), out: dir, now: NOW, log: () => {} });
+    assert.equal(r.pdf, true);
+    assert.equal(r.pages, 1, 'more pages means the print stylesheet was not applied');
+    const pdf = (await readFile(path.join(dir, 'resume.pdf'))).toString('latin1');
+    assert.doesNotMatch(pdf, /\/Subtype\s*\/Type3/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('render: hostile input is escaped everywhere', () => {

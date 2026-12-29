@@ -23,6 +23,8 @@ export function findChrome() {
       `${process.env['PROGRAMFILES(X86)']}\\Google\\Chrome\\Application\\chrome.exe`,
       `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
       `${process.env['PROGRAMFILES(X86)']}\\Microsoft\\Edge\\Application\\msedge.exe`,
+      `${process.env.LOCALAPPDATA}\\Chromium\\Application\\chrome.exe`,
+      `${process.env.PROGRAMFILES}\\BraveSoftware\\Brave-Browser\\Application\\brave.exe`,
     ],
   }[process.platform] ?? [];
   for (const c of candidates) if (c && existsSync(c)) return c;

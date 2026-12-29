@@ -172,6 +172,10 @@ const THEME_BOOT = `(function(){var d=document.documentElement,t;try{t=new URLSe
  * @returns {Record<string, string>} file name -> contents
  */
 export function renderSite(resume, { now = new Date(), css = '', js = '', pdf = false } = {}) {
+  // Browsers read CRLF as LF before checking the CSP hashes. A Windows checkout has CRLF
+  // files, so hash (and embed) the LF version or the browser blocks our own CSS and JS.
+  css = css.replace(/\r\n?/g, '\n');
+  js = js.replace(/\r\n?/g, '\n');
   const ctx = prepare(resume, { now });
   const { t, ann, months, canonical } = ctx;
   const b = resume.basics;
